@@ -61,7 +61,8 @@ function App() {
       <section id="home" className="hero-section">
         <div className="hero-content">
           <div className="hero-text">
-            <h1 className="hero-title">Build <span className="gradient-text">Modern Web Apps</span> Fast</h1>
+            <h1 className="hero-title">Build <span className="gradient-text">Modern Web Apps </span> Fast</h1>
+            <h2 className="hero-title">🚀 Testing <span className="gradient-text">GitHub Actions CI/CD Pipeline</span> </h2>
             <p className="hero-subtitle">The next generation frontend tooling. Get ready for a development experience that can't be beat.</p>
             <div className="hero-buttons">
               <button className="btn btn-primary">Get Started</button>
