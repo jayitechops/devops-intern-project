@@ -24,7 +24,7 @@ jobs:
         - name: build docker image
           run: |
             docker build -t \
-              ${{ env.IMAGE_NAME }}:latest 
+              ${{ env.IMAGE_NAME }}:latest .
           
         - name: Stop and Remove old container
           run: |
