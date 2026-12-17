@@ -41,10 +41,10 @@ jobs:
         - name: verify container is running
           run: |
             sleep 5
-            if [ "$(docker inspect -f '{.State.Running}' ${{ env.CONTAINER_NAME }})" != true ]; then
-              echo "Container is not running"
-              docker logs ${{ env.CONTAINER_NAME }}
-              exit 1
+            if [ "$(docker inspect -f '{{.State.Running}}' ${{ env.CONTAINER_NAME }})" != "true" ]; then
+            echo "Container is not running"
+            docker logs ${{ env.CONTAINER_NAME }}
+            exit 1
             fi
             docker ps --filter "name=${{ env.CONTAINER_NAME }}"
 
