@@ -6,7 +6,6 @@ dist
 .dockerignore
 Dockerfile
 docker-compose.yml
-nginx.conf
 certs
 *.pem
 .env
