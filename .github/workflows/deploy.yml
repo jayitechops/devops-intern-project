@@ -35,7 +35,7 @@ jobs:
 
         - name: Remember the currently running version
           run: |
-            PREV = ""
+            PREV=""
             if docker inspect devops-intern > /dev/null 2>&1; then
               PREV="$(docker inspect -f '{{ .Config.Image }}' devops-intern | awk -F: '{print $NF}')"
             fi
