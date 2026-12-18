@@ -64,6 +64,14 @@ jobs:
           echo "HTTPS health check failed"
           exit 1
 
+      - name: API health check
+        run: |
+          CA="$(mkcert -CAROOT)/rootCA.pem"
+          BODY="$(curl -fsS --max-time 5 --cacert "$CA" \
+            --resolve devops.local:443:127.0.0.1 https://devops.local/api/health)"
+          echo "API response: $BODY"
+          echo "$BODY" | grep -q '"status":"ok"'
+
       - name: Roll back on failure
         if: ${{ failure() && steps.deploy.outcome != 'skipped' }}
         run: |
