@@ -26,6 +26,13 @@ jobs:
       - name: Set version tag
         run: echo "IMAGE_TAG=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
 
+      - name: Prepare TLS certificates
+        run: |
+          mkdir -p certs
+          cp "$CERTS_DIR"/devops.local.pem "$CERTS_DIR"/devops.local-key.pem certs/
+          chmod 644 certs/*.pem
+          ls -la certs/
+
       - name: Remember the currently running version
         run: |
           PREV=""
