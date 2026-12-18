@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - ".github/workflows/**"
+      - "**/*.md"
+      - ".gitignore"
+      - ".dockerignore"
+      - '.oxlintrc.json'
+      - '.vscode/**'
+      - 'docs/**'
 
 env:
   IMAGE_NAME: devops-intern

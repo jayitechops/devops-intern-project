@@ -1,11 +1,31 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
+import HealthCheck from './pages/HealthCheck'
 
 function App() {
   const [activeNav, setActiveNav] = useState('home')
   const [isDark, setIsDark] = useState(false)
+  const [currentPage, setCurrentPage] = useState('home')
+
+  useEffect(() => {
+    const handleRouting = () => {
+      if (window.location.pathname === '/health') {
+        setCurrentPage('health')
+      } else {
+        setCurrentPage('home')
+      }
+    }
+
+    handleRouting()
+    window.addEventListener('popstate', handleRouting)
+    return () => window.removeEventListener('popstate', handleRouting)
+  }, [])
+
+  if (currentPage === 'health') {
+    return <HealthCheck />
+  }
 
   const features = [
     {
@@ -143,6 +163,7 @@ function App() {
             <ul>
               <li><a href="https://vite.dev/" target="_blank" rel="noopener noreferrer">Vite Docs</a></li>
               <li><a href="https://react.dev/" target="_blank" rel="noopener noreferrer">React Docs</a></li>
+              <li><a href="/health" onClick={(e) => { e.preventDefault(); window.location.href = '/health' }}>Health Check</a></li>
             </ul>
           </div>
           <div className="footer-section">
