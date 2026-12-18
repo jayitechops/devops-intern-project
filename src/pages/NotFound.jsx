@@ -141,7 +141,7 @@ function NotFound() {
           </div>
           <div className="message-card">
             <span className="emoji">🔍</span>
-            <p>Check your spelling and try again</p>
+            <p>Check your spelling and try again Not Found</p>
           </div>
           <div className="message-card">
             <span className="emoji">🚀</span>
