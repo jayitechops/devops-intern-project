@@ -3,6 +3,7 @@ import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
 import HealthCheck from './pages/HealthCheck'
+import NotFound from './pages/NotFound'
 
 function App() {
   const [activeNav, setActiveNav] = useState('home')
@@ -11,10 +12,14 @@ function App() {
 
   useEffect(() => {
     const handleRouting = () => {
-      if (window.location.pathname === '/health') {
+      const path = window.location.pathname
+
+      if (path === '/health') {
         setCurrentPage('health')
-      } else {
+      } else if (path === '/' || path === '') {
         setCurrentPage('home')
+      } else {
+        setCurrentPage('404')
       }
     }
 
@@ -25,6 +30,10 @@ function App() {
 
   if (currentPage === 'health') {
     return <HealthCheck />
+  }
+
+  if (currentPage === '404') {
+    return <NotFound />
   }
 
   const features = [
