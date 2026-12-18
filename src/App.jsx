@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
-#import './App.css'
+import './App.css'
 import HealthCheck from './pages/HealthCheck'
 import NotFound from './pages/NotFound'
 
