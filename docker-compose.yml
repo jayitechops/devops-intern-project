@@ -1,19 +1,46 @@
-name: devops-intern
 
 services:
-  app:
-    image: devops-intern:${IMAGE_TAG:-local}
-    container_name: devops-intern
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: devops-frontend
+    expose:
+      - "80"
+    networks:
+      - devops-network
     restart: unless-stopped
+
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: devops-backend
+    expose:
+      - "3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - CORS_ORIGIN=*
+    networks:
+      - devops-network
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: devops-reverse-proxy
     ports:
       - "80:80"
-      - "443:443"
     volumes:
-      - ./nginx.local.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./certs:/etc/nginx/certs:ro
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/nginx-health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 5s
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - devops-network
+    restart: unless-stopped
+
+networks:
+  devops-network:
+    driver: bridge
