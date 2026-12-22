@@ -13,6 +13,7 @@ concurrency:
 
 env:
   IMAGE_NAME: devops-intern
+  MONGODB_URI: ${{ secrets.MONGODB_URI }}
 
 jobs:
   deploy:

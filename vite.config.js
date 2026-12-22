@@ -11,6 +11,10 @@ export default defineConfig({
   server: {
     // API proxy for development
     proxy: {
+      '/app': {
+        target: 'http://localhost:3000',
+        changeOrigin: true
+      },
       // Proxy /health endpoints to simulate production API
       '/health': {
         target: 'http://localhost:3000',

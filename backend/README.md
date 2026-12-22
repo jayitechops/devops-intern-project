@@ -13,7 +13,7 @@
 npm install
 
 # Copy environment file
-cp .env.example .env
+Copy-Item .env.example .env
 ```
 
 ### Development
@@ -58,7 +58,7 @@ backend/
 - `DELETE /app/features/:id` - Delete feature
 - `GET /app/stats` - Get statistics
 - `GET /app/config` - Get configuration
-- `POST /app/messages` - Submit message
+- `POST /app/messages` - Submit contact message (stored in MongoDB Atlas)
 
 ### Users (`/users`)
 - `GET /users` - List users (paginated)
@@ -104,6 +104,7 @@ console.log(features.data)
 | `PORT` | 3000 | Server port |
 | `NODE_ENV` | development | Environment |
 | `CORS_ORIGIN` | * | Allowed origins |
+| `MONGODB_URI` | — | MongoDB Atlas connection string |
 
 ---
 
@@ -131,6 +132,7 @@ docker run -d -p 3000:3000 devops-intern-backend
 | express | ^4.18.2 | Web framework |
 | cors | ^2.8.5 | CORS middleware |
 | dotenv | ^16.3.1 | Environment variables |
+| mongoose | ^8.19.1 | MongoDB Atlas connection and models |
 
 ### Dev Dependencies
 
@@ -142,13 +144,18 @@ docker run -d -p 3000:3000 devops-intern-backend
 
 ## 🔄 Data Storage
 
-Currently uses **in-memory storage**.
+Contact messages are stored in the MongoDB Atlas `contact_messages` collection.
+Copy `.env.example` to `.env`, then set `MONGODB_URI` to your Atlas connection
+string. In Atlas, create a database user and allow the backend's network address
+in Network Access. Do not commit the real connection string.
 
-For production, integrate:
-- PostgreSQL
-- MongoDB
-- Firebase
-- Other databases
+When `MONGODB_URI` is missing, the API still starts for other endpoints, but
+contact submissions return `503 Service Unavailable`. If MongoDB cannot connect
+using a configured URI, the backend fails to start rather than accepting
+submissions that cannot be persisted.
+
+For Docker Compose, set `MONGODB_URI` in the repository root `.env` file or in
+the shell before running `docker compose up`.
 
 ---
 

@@ -3,6 +3,7 @@ import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
 import HealthCheck from './pages/HealthCheck'
+import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
 
 function App() {
@@ -16,6 +17,8 @@ function App() {
 
       if (path === '/health') {
         setCurrentPage('health')
+      } else if (path === '/contact') {
+        setCurrentPage('contact')
       } else if (path === '/' || path === '') {
         setCurrentPage('home')
       } else {
@@ -30,6 +33,10 @@ function App() {
 
   if (currentPage === 'health') {
     return <HealthCheck />
+  }
+
+  if (currentPage === 'contact') {
+    return <Contact />
   }
 
   if (currentPage === '404') {
@@ -78,7 +85,7 @@ function App() {
             <li><a href="#home" className={activeNav === 'home' ? 'active' : ''} onClick={() => setActiveNav('home')}>Home</a></li>
             <li><a href="#features" className={activeNav === 'features' ? 'active' : ''} onClick={() => setActiveNav('features')}>Features</a></li>
             <li><a href="#stats" className={activeNav === 'stats' ? 'active' : ''} onClick={() => setActiveNav('stats')}>Stats</a></li>
-            <li><a href="#contact" className={activeNav === 'contact' ? 'active' : ''} onClick={() => setActiveNav('contact')}>Contact</a></li>
+            <li><a href="/contact" className={activeNav === 'contact' ? 'active' : ''}>Contact</a></li>
           </ul>
           <button className="theme-toggle" onClick={() => setIsDark(!isDark)} title="Toggle dark mode">
             {isDark ? '☀️' : '🌙'}

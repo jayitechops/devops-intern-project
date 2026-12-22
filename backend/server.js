@@ -6,11 +6,14 @@
  * Frontend is a separate React/Vite application
  */
 
+import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import mongoose from 'mongoose'
 import path from 'path'
 import os from 'os'
 import { fileURLToPath } from 'url'
+import ContactMessage from './models/ContactMessage.js'
 
 // Get __dirname in ES modules
 const __filename = fileURLToPath(import.meta.url)
@@ -45,7 +48,7 @@ app.use((req, res, next) => {
   next()
 })
 
-// ===== DATA STORAGE (In-memory, replace with database in production) =====
+// ===== DATA STORAGE =====
 
 let appData = {
   features: [
@@ -78,8 +81,7 @@ let appData = {
     { number: '10K+', label: 'Stars on GitHub' },
     { number: '500K+', label: 'Weekly Downloads' },
     { number: '100+', label: 'Community Plugins' }
-  ],
-  messages: []
+  ]
 }
 
 let users = [
@@ -361,8 +363,11 @@ app.get('/app/config', (req, res) => {
 /**
  * POST /app/messages
  */
-app.post('/app/messages', (req, res) => {
-  const { name, email, message } = req.body
+app.post('/app/messages', async (req, res) => {
+  const body = req.body || {}
+  const name = typeof body.name === 'string' ? body.name.trim() : ''
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const message = typeof body.message === 'string' ? body.message.trim() : ''
 
   if (!name || !email || !message) {
     return res.status(400).json({
@@ -371,10 +376,10 @@ app.post('/app/messages', (req, res) => {
     })
   }
 
-  if (message.length > 500) {
+  if (name.length > 100 || email.length > 254 || message.length > 500) {
     return res.status(400).json({
       status: 'error',
-      message: 'Message exceeds maximum length of 500 characters'
+      message: 'Name must be 100 characters or fewer, email 254 or fewer, and message 500 or fewer'
     })
   }
 
@@ -386,56 +391,36 @@ app.post('/app/messages', (req, res) => {
     })
   }
 
-  const newMessage = {
-    id: appData.messages.length + 1,
-    name,
-    email,
-    message,
-    timestamp: new Date().toISOString(),
-    read: false
-  }
-
-  appData.messages.push(newMessage)
-
-  res.status(201).json({
-    status: 'success',
-    message: 'Message received',
-    data: newMessage,
-    timestamp: new Date().toISOString()
-  })
-})
-
-/**
- * GET /app/messages
- */
-app.get('/app/messages', (req, res) => {
-  res.json({
-    status: 'success',
-    count: appData.messages.length,
-    data: appData.messages,
-    timestamp: new Date().toISOString()
-  })
-})
-
-/**
- * DELETE /app/messages/:id
- */
-app.delete('/app/messages/:id', (req, res) => {
-  const index = appData.messages.findIndex(m => m.id === parseInt(req.params.id))
-  if (index === -1) {
-    return res.status(404).json({
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
       status: 'error',
-      message: 'Message not found'
+      message: 'Contact form is temporarily unavailable. Please try again later.'
     })
   }
 
-  const deleted = appData.messages.splice(index, 1)[0]
-  res.json({
-    status: 'success',
-    message: 'Message deleted',
-    data: deleted,
-    timestamp: new Date().toISOString()
-  })
+  try {
+    const savedMessage = await ContactMessage.create({ name, email, message })
+
+    res.status(201).json({
+      status: 'success',
+      message: 'Message received',
+      data: {
+        id: savedMessage.id,
+        name: savedMessage.name,
+        email: savedMessage.email,
+        message: savedMessage.message,
+        timestamp: savedMessage.timestamp.toISOString(),
+        read: savedMessage.read
+      },
+      timestamp: new Date().toISOString()
+    })
+  } catch (error) {
+    console.error('Contact message persistence failed:', error)
+    res.status(500).json({
+      status: 'error',
+      message: 'Unable to submit your message. Please try again later.'
+    })
+  }
 })
 
 // ===== USERS ROUTES (/users endpoints) =====
@@ -621,16 +606,30 @@ app.use((err, req, res, next) => {
 
 // ===== START SERVER =====
 
-app.listen(PORT, () => {
-  console.log(`\n${'='.repeat(60)}`)
-  console.log('  Backend API Server Started')
-  console.log(`${'='.repeat(60)}`)
-  console.log(`✓ Server running on http://localhost:${PORT}`)
-  console.log(`✓ Environment: ${ENVIRONMENT}`)
-  console.log(`✓ API Base URL: http://localhost:${PORT}`)
-  console.log(`✓ Health Check: http://localhost:${PORT}/health`)
-  console.log(`✓ API Docs: http://localhost:${PORT}`)
-  console.log(`${'='.repeat(60)}\n`)
+async function startServer() {
+  if (process.env.MONGODB_URI) {
+    await mongoose.connect(process.env.MONGODB_URI)
+    console.log('✓ Connected to MongoDB')
+  } else {
+    console.warn('MONGODB_URI is not configured; contact submissions will return 503.')
+  }
+
+  app.listen(PORT, () => {
+    console.log(`\n${'='.repeat(60)}`)
+    console.log('  Backend API Server Started')
+    console.log(`${'='.repeat(60)}`)
+    console.log(`✓ Server running on http://localhost:${PORT}`)
+    console.log(`✓ Environment: ${ENVIRONMENT}`)
+    console.log(`✓ API Base URL: http://localhost:${PORT}`)
+    console.log(`✓ Health Check: http://localhost:${PORT}/health`)
+    console.log(`✓ API Docs: http://localhost:${PORT}`)
+    console.log(`${'='.repeat(60)}\n`)
+  })
+}
+
+startServer().catch(error => {
+  console.error('Failed to connect to MongoDB:', error)
+  process.exitCode = 1
 })
 
 export default app

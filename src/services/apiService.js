@@ -3,7 +3,7 @@
  * Provides methods to interact with backend API
  */
 
-const API_BASE_URL = process.env.VITE_API_URL || '/app'
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/app'
 
 class APIService {
   constructor() {
@@ -121,21 +121,6 @@ class APIService {
     })
   }
 
-  /**
-   * Get all messages (admin)
-   */
-  async getMessages() {
-    return this.request('/messages')
-  }
-
-  /**
-   * Delete message (admin)
-   */
-  async deleteMessage(id) {
-    return this.request(`/messages/${id}`, {
-      method: 'DELETE'
-    })
-  }
 }
 
 // User API Service

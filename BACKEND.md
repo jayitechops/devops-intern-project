@@ -318,6 +318,10 @@ curl -X POST http://localhost:3000/app/messages \
 }
 ```
 
+The backend validates the fields and stores the submission in the MongoDB Atlas
+`contact_messages` collection. Configure `MONGODB_URI` on the backend; see
+[backend setup](./backend/README.md#data-storage).
+
 **Response:** `201 Created`
 ```json
 {
@@ -335,40 +339,8 @@ curl -X POST http://localhost:3000/app/messages \
 }
 ```
 
-#### Get All Messages
-
-**GET** `/app/messages`
-
-```bash
-curl http://localhost:3000/app/messages
-```
-
-**Response:**
-```json
-{
-  "status": "success",
-  "count": 1,
-  "data": [
-    {
-      "id": 1,
-      "name": "John Doe",
-      "email": "john@example.com",
-      "message": "Great website!",
-      "timestamp": "2024-01-15T10:30:45.123Z",
-      "read": false
-    }
-  ],
-  "timestamp": "2024-01-15T10:30:45.123Z"
-}
-```
-
-#### Delete Message
-
-**DELETE** `/app/messages/:id`
-
-```bash
-curl -X DELETE http://localhost:3000/app/messages/1
-```
+Contact messages are intentionally not exposed through public list or delete
+endpoints. Manage stored submissions through a secured MongoDB Atlas access path.
 
 ---
 
@@ -674,8 +646,8 @@ const newUser = await userAPI.createUser({
 - `role`: Optional, 'user' or 'admin'
 
 ### Message Validation
-- `name`: Required, string
-- `email`: Required, valid email
+- `name`: Required, max 100 characters
+- `email`: Required, valid email, max 254 characters
 - `message`: Required, max 500 characters
 
 ---

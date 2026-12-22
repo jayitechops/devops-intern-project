@@ -9,6 +9,7 @@ certs/
 *.pem
 .env
 .env.*
+!.env.example
 
 # Logs and OS/editor files
 *.log
