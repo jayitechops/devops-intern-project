@@ -13,8 +13,8 @@ concurrency:
 
 defaults:
   run:
-    shell: '"C:\Program Files\Git\bin\bash.exe" --noprofile --norc -eo pipefail {0}'
-
+    shell: bash
+    
 env:
   MONGODB_URI: ${{ secrets.MONGODB_URI }}
 
