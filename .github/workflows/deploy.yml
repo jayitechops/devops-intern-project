@@ -60,8 +60,21 @@ jobs:
         if: ${{ always() }}
         run: |
           for app in frontend backend; do
-            docker images "devops-intern-$app" --format '{{.Tag}}' \
+            image="devops-intern-$app"
+
+            echo "Cleaning old images for $image"
+
+            docker images "$image" --format '{{.Tag}}' \
               | tail -n +4 \
-              | xargs -r -I{} docker rmi "devops-intern-$app:{}" || true
+              | while IFS= read -r tag; do
+                  if [ -n "$tag" ]; then
+                    echo "Removing old image: $image:$tag"
+                    docker image rm "$image:$tag" || true
+                  fi
+                done
           done
+
+          echo "Removing dangling images..."
           docker image prune -f
+
+          echo "Image cleanup completed."
