@@ -16,7 +16,7 @@ defaults:
     shell: 'C:/Progra~1/Git/bin/bash.exe --noprofile --norc -eo pipefail {0}'
 
 env:
-  MONGODB_URI: ${{ secrets.MONGODB_URI }}
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
 jobs:
   deploy:
@@ -39,11 +39,15 @@ jobs:
         id: deploy
         run: docker compose up -d --build --force-recreate --wait --wait-timeout 120
 
+      - name: Run database migrations
+        run: |
+          docker compose exec -T backend node migrate.mjs up
+
       - name: Health check
         run: |
           curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://localhost/ > /dev/null
           docker compose exec -T backend wget -qO- http://127.0.0.1:3000/health
-          docker compose exec -T backend sh -c 'test -n "$MONGODB_URI"'
+          docker compose exec -T backend sh -c 'test -n "$DATABASE_URL"'
 
       - name: Roll back on failure
         if: ${{ failure() && steps.deploy.outcome != 'skipped' }}

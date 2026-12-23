@@ -58,7 +58,7 @@ backend/
 - `DELETE /app/features/:id` - Delete feature
 - `GET /app/stats` - Get statistics
 - `GET /app/config` - Get configuration
-- `POST /app/messages` - Submit contact message (stored in MongoDB Atlas)
+- `POST /app/messages` - Submit contact message (stored in PostgreSQL)
 
 ### Users (`/users`)
 - `GET /users` - List users (paginated)
@@ -104,7 +104,8 @@ console.log(features.data)
 | `PORT` | 3000 | Server port |
 | `NODE_ENV` | development | Environment |
 | `CORS_ORIGIN` | * | Allowed origins |
-| `MONGODB_URI` | — | MongoDB Atlas connection string |
+| `DATABASE_URL` | — | PostgreSQL connection string |
+| `DATABASE_SSL` | true in prod | Set `false` for local/Docker Postgres |
 
 ---
 
@@ -132,7 +133,7 @@ docker run -d -p 3000:3000 devops-intern-backend
 | express | ^4.18.2 | Web framework |
 | cors | ^2.8.5 | CORS middleware |
 | dotenv | ^16.3.1 | Environment variables |
-| mongoose | ^8.19.1 | MongoDB Atlas connection and models |
+| pg | ^8.13.3 | PostgreSQL client |
 
 ### Dev Dependencies
 
@@ -144,18 +145,36 @@ docker run -d -p 3000:3000 devops-intern-backend
 
 ## 🔄 Data Storage
 
-Contact messages are stored in the MongoDB Atlas `contact_messages` collection.
-Copy `.env.example` to `.env`, then set `MONGODB_URI` to your Atlas connection
-string. In Atlas, create a database user and allow the backend's network address
-in Network Access. Do not commit the real connection string.
+Contact messages are stored in the `contact_messages` table in PostgreSQL.
+Copy `.env.example` to `.env`, then set `DATABASE_URL` to your connection string.
 
-When `MONGODB_URI` is missing, the API still starts for other endpoints, but
-contact submissions return `503 Service Unavailable`. If MongoDB cannot connect
-using a configured URI, the backend fails to start rather than accepting
-submissions that cannot be persisted.
+```
+# Docker Compose (default)
+DATABASE_URL=postgres://devops:devops@postgres:5432/devops_intern
 
-For Docker Compose, set `MONGODB_URI` in the repository root `.env` file or in
-the shell before running `docker compose up`.
+# Local dev (Postgres running directly on the host)
+DATABASE_URL=postgres://devops:devops@localhost:5432/devops_intern
+```
+
+Set `DATABASE_SSL=false` for local or Docker-based Postgres. When running against
+a hosted provider (e.g. Supabase, RDS, Neon) leave `DATABASE_SSL` unset so the
+default SSL mode (`true` in production) applies.
+
+When `DATABASE_URL` is missing the API still starts for other endpoints, but
+contact submissions return `503 Service Unavailable`.
+
+For Docker Compose, `DATABASE_URL` defaults to the bundled `postgres` service so
+no extra configuration is needed for local development. For production, set it as
+a GitHub Actions secret (`DATABASE_URL`) and it will be injected into the container
+at deploy time.
+
+### Running Migrations
+
+```bash
+npm run migrate:status   # see what is pending
+npm run migrate:up       # apply all pending migrations
+npm run migrate:down     # roll back the last migration
+```
 
 ---
 

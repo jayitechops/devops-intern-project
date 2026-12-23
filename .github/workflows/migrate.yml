@@ -1,0 +1,84 @@
+name: Database Migrations
+
+on:
+  # Run manually from the Actions tab with an explicit command choice.
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'Migration command'
+        required: true
+        default: 'up'
+        type: choice
+        options:
+          - up
+          - down
+          - status
+      target:
+        description: 'Target migration name (up only, optional — runs all pending if blank)'
+        required: false
+        default: ''
+
+  # Also callable from other workflows (e.g. deploy.yml).
+  workflow_call:
+    inputs:
+      command:
+        required: false
+        type: string
+        default: 'up'
+      target:
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  group: migrate
+  cancel-in-progress: false   # never cancel a running migration
+
+defaults:
+  run:
+    shell: 'C:/Progra~1/Git/bin/bash.exe --noprofile --norc -eo pipefail {0}'
+
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+jobs:
+  migrate:
+    name: Run Migrations (${{ inputs.command }})
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Validate DATABASE_URL secret
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL secret is not set. Add it in repo Settings → Secrets."
+            exit 1
+          fi
+          echo "DATABASE_URL is set ✓"
+
+      - name: Check migration status (before)
+        run: |
+          docker compose exec -T backend node migrate.mjs status
+
+      - name: Run migration — ${{ inputs.command }}
+        run: |
+          CMD="${{ inputs.command }}"
+          TARGET="${{ inputs.target }}"
+          if [ -n "$TARGET" ] && [ "$CMD" = "up" ]; then
+            docker compose exec -T backend node migrate.mjs up "$TARGET"
+          else
+            docker compose exec -T backend node migrate.mjs "$CMD"
+          fi
+
+      - name: Check migration status (after)
+        if: always()
+        run: |
+          docker compose exec -T backend node migrate.mjs status
+
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "::error::Migration failed. The database may be in a partially-migrated state."
+          echo "::error::Run 'node migrate.mjs status' on the host to inspect and 'node migrate.mjs down' to roll back."

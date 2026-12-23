@@ -1,5 +1,26 @@
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: devops-postgres
+    environment:
+      POSTGRES_USER: devops
+      POSTGRES_PASSWORD: devops
+      POSTGRES_DB: devops_intern
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    networks:
+      - devops-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devops -d devops_intern"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
   frontend:
     build:
       context: ./frontend
@@ -10,7 +31,6 @@ services:
     networks:
       - devops-network
     restart: unless-stopped
-
 
   backend:
     build:
@@ -23,7 +43,11 @@ services:
       - PORT=3000
       - NODE_ENV=production
       - CORS_ORIGIN=*
-      - MONGODB_URI=${MONGODB_URI}
+      - DATABASE_URL=postgres://devops:devops@postgres:5432/devops_intern
+      - DATABASE_SSL=false
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - devops-network
     restart: unless-stopped
@@ -45,3 +69,6 @@ services:
 networks:
   devops-network:
     driver: bridge
+
+volumes:
+  postgres_data:

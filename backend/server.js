@@ -9,11 +9,11 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
-import mongoose from 'mongoose'
 import path from 'path'
 import os from 'os'
 import { fileURLToPath } from 'url'
-import ContactMessage from './models/ContactMessage.js'
+import pool from './db.js'
+import { createTable, create as createMessage } from './models/ContactMessage.js'
 
 // Get __dirname in ES modules
 const __filename = fileURLToPath(import.meta.url)
@@ -391,7 +391,7 @@ app.post('/app/messages', async (req, res) => {
     })
   }
 
-  if (mongoose.connection.readyState !== 1) {
+  if (!process.env.DATABASE_URL) {
     return res.status(503).json({
       status: 'error',
       message: 'Contact form is temporarily unavailable. Please try again later.'
@@ -399,18 +399,18 @@ app.post('/app/messages', async (req, res) => {
   }
 
   try {
-    const savedMessage = await ContactMessage.create({ name, email, message })
+    const row = await createMessage({ name, email, message })
 
     res.status(201).json({
       status: 'success',
       message: 'Message received',
       data: {
-        id: savedMessage.id,
-        name: savedMessage.name,
-        email: savedMessage.email,
-        message: savedMessage.message,
-        timestamp: savedMessage.timestamp.toISOString(),
-        read: savedMessage.read
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        message: row.message,
+        timestamp: new Date(row.timestamp).toISOString(),
+        read: row.read
       },
       timestamp: new Date().toISOString()
     })
@@ -606,29 +606,57 @@ app.use((err, req, res, next) => {
 
 // ===== START SERVER =====
 
-async function startServer() {
-  if (process.env.MONGODB_URI) {
-    await mongoose.connect(process.env.MONGODB_URI)
-    console.log('✓ Connected to MongoDB')
-  } else {
-    console.warn('MONGODB_URI is not configured; contact submissions will return 503.')
+async function connectWithRetry(retries = 10, delayMs = 3000) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const client = await pool.connect()
+      await client.query('SELECT 1')
+      client.release()
+      return true
+    } catch (err) {
+      console.warn(`[db] Connection attempt ${attempt}/${retries} failed: ${err.message}`)
+      if (attempt < retries) {
+        await new Promise(r => setTimeout(r, delayMs))
+      }
+    }
   }
+  return false
+}
 
+async function startServer() {
+  // Start listening immediately so the health check endpoint responds
+  // even while the DB connection is being established.
   app.listen(PORT, () => {
     console.log(`\n${'='.repeat(60)}`)
     console.log('  Backend API Server Started')
     console.log(`${'='.repeat(60)}`)
     console.log(`✓ Server running on http://localhost:${PORT}`)
     console.log(`✓ Environment: ${ENVIRONMENT}`)
-    console.log(`✓ API Base URL: http://localhost:${PORT}`)
     console.log(`✓ Health Check: http://localhost:${PORT}/health`)
-    console.log(`✓ API Docs: http://localhost:${PORT}`)
     console.log(`${'='.repeat(60)}\n`)
   })
+
+  if (process.env.DATABASE_URL) {
+    console.log('[db] Waiting for PostgreSQL…')
+    const connected = await connectWithRetry(10, 3000)
+
+    if (!connected) {
+      console.error('[db] Could not connect to PostgreSQL after 10 attempts. Contact form will return 503.')
+      return
+    }
+
+    console.log('✓ Connected to PostgreSQL')
+
+    // Ensure the contact_messages table exists (idempotent).
+    await createTable()
+    console.log('✓ Database schema ready')
+  } else {
+    console.warn('DATABASE_URL is not configured; contact submissions will return 503.')
+  }
 }
 
 startServer().catch(error => {
-  console.error('Failed to connect to MongoDB:', error)
+  console.error('Failed to start server:', error)
   process.exitCode = 1
 })
 
